@@ -25,6 +25,8 @@ namespace
 		FLinearColor(0.03f, 0.1f, 0.35f), FLinearColor(0.02f, 0.18f, 0.1f), FLinearColor(0.55f, 0.45f, 0.3f), FLinearColor(0.5f, 0.52f, 0.55f) };
 }
 
+const FName ATSSTownDistrict::ArtTownTag(TEXT("TSSArtTown"));
+
 ATSSTownDistrict::ATSSTownDistrict()
 {
 	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
@@ -32,6 +34,7 @@ ATSSTownDistrict::ATSSTownDistrict()
 
 void ATSSTownDistrict::Inst(UStaticMesh* Mesh, const FLinearColor& Color, const FVector& Pos, const FRotator& Rot, const FVector& SizeCm)
 {
+	if (!bVisuals) return;   // the art town draws the streets, buildings and trees instead
 	const uint32 Key = GetTypeHash(Mesh) ^ (Color.ToFColor(true).DWColor() * 2654435761u);
 	int32* Found = GroupIndex.Find(Key);
 	if (!Found)
@@ -181,6 +184,7 @@ void ATSSTownDistrict::Build(ATSSRoad* Road)
 	int32 StyleSeed = 7;
 	auto Bld = [&](float U, float V, float FaceU, float FaceV, float Width, float Depth, float Height)
 	{
+		if (!bVisuals) return;
 		const FVector Face = (Fwd * FaceU + Right * FaceV).GetSafeNormal();
 		const FTransform T(FRotator(0.f, Face.Rotation().Yaw, 0.f), W(U, V, 0.f));
 		ATSSStreetBuilding* B = World->SpawnActorDeferred<ATSSStreetBuilding>(ATSSStreetBuilding::StaticClass(), T, this, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
@@ -220,6 +224,7 @@ void ATSSTownDistrict::Build(ATSSRoad* Road)
 	int32 TreeSeed = 400;
 	auto Tree = [&](float U, float V, float TrunkH)
 	{
+		if (!bVisuals) return;
 		UProceduralMeshComponent* T = NewObject<UProceduralMeshComponent>(this);
 		T->SetupAttachment(GetRootComponent());
 		T->RegisterComponent();
@@ -238,6 +243,7 @@ void ATSSTownDistrict::Build(ATSSRoad* Road)
 			}
 
 	// ---- a small park behind the shop, open to the back street ----
+	if (bVisuals)
 	{
 		const float P0 = -1300.f, P1 = 1300.f, Q0 = 2500.f, Q1 = BackFront;
 		Rect(GrassColor, P0, P1, Q0, Q1, -0.5f, 3.f);

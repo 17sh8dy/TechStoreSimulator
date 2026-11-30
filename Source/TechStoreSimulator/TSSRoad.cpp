@@ -88,6 +88,18 @@ void ATSSRoad::SetLampsOn(bool bOn)
 {
 	bLampsOn = bOn;
 	for (UPointLightComponent* L : LampLights) if (L) L->SetVisibility(bOn);
+	// The art town's street lamps (Scripts/place_town_in_store.py) carry their lights as actors tagged TSSLamp.
+	if (UWorld* World = GetWorld())
+	{
+		static const FName LampTag(TEXT("TSSLamp"));
+		for (TActorIterator<AActor> It(World); It; ++It)
+		{
+			if (!It->ActorHasTag(LampTag)) continue;
+			TArray<ULightComponent*> Lights;
+			It->GetComponents(Lights);
+			for (ULightComponent* L : Lights) L->SetVisibility(bOn);
+		}
+	}
 }
 
 void ATSSRoad::OnConstruction(const FTransform& Transform)

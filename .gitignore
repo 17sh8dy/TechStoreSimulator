@@ -11,3 +11,7 @@ Content/Character/
 Content/Megascans/
 Content/Material/
 Content/Textures/
+
+# Blender town outputs (textures, .blend, FBX/GLB, previews): regenerate with Scripts/blender/make_tss_town.py
+Art/Town/
+__pycache__/

@@ -665,7 +665,11 @@ void ATSSPlayerController::TSSSelfTest()
 			Check(TEXT("noon: no windows are lit and the shop sign light is off"), LitWindows() == 0 && (!ShellActor || !ShellActor->IsSignLightOn()));
 			Clock->SetHour(23.f); DN->ApplyNow();
 			Check(TEXT("11 PM: it is night, the light is only dim moonlight, the street lamps are on"), DN->IsNight() && DN->GetLightLux() < 1.f && (!Rd || Rd->AreLampsOn()));
-			Check(TEXT("11 PM: windows across the street are lit and the shop sign is floodlit"), LitWindows() > 0 && (!ShellActor || ShellActor->IsSignLightOn()));
+			// Lit windows come from the placeholder street buildings; the art town (TSSArtTown) has none of those.
+			int32 StreetBuildings = 0;
+			for (TActorIterator<ATSSStreetBuilding> It(GetWorld()); It; ++It) ++StreetBuildings;
+			Check(TEXT("11 PM: windows across the street are lit (placeholder buildings) and the shop sign is floodlit"),
+				(StreetBuildings == 0 || LitWindows() > 0) && (!ShellActor || ShellActor->IsSignLightOn()));
 			Clock->SetHour(6.f); DN->ApplyNow();
 			Check(TEXT("sunrise at 6:00 is dimmer than noon but not dark"), DN->GetLightLux() < 8.f && DN->GetLightLux() > 1.f);
 			Clock->SetHour(Hour0); DN->ApplyNow();
@@ -952,7 +956,11 @@ Check(TEXT("sprinting is clearly faster than walking"), ATSSCharacter::SpeedFor(
 		ATSSRoad* Road = ATSSRoad::Find(GetWorld());
 		if (ATSSTownDistrict* District = Town->GetDistrict())
 		{
-			Check(TEXT("the town district has streets of buildings and parked cars"), District->NumBuildings() >= 20 && District->NumParkedCars() >= 8);
+			// With the art town in the map (actors tagged TSSArtTown) the district builds no buildings of its own.
+			int32 ArtActors = 0;
+			for (TActorIterator<AActor> It(GetWorld()); It; ++It) if (It->ActorHasTag(ATSSTownDistrict::ArtTownTag)) ++ArtActors;
+			Check(TEXT("the town has streets of buildings and parked cars"),
+				(District->bVisuals ? District->NumBuildings() >= 20 : ArtActors >= 200) && District->NumParkedCars() >= 8);
 			Check(TEXT("the shop and the whole real road are inside the town walls"),
 				District->IsInside(FVector(0.f, 0.f, 100.f)) && (!Road || (District->IsInside(Road->PointAt(0.f, 0.f)) && District->IsInside(Road->PointAt(Road->GetLength(), 0.f)))));
 			bool bWalls = District->GetWalls().Num() == 4;
@@ -963,8 +971,12 @@ Check(TEXT("sprinting is clearly faster than walking"), ATSSCharacter::SpeedFor(
 			if (Road)
 			{
 				const FVector Saved = Me->GetActorLocation();
-				const FVector Edge = Road->PointAt(Road->GetLength() * 0.5f, -ATSSTownDistrict::HalfV + 300.f) + FVector(0.f, 0.f, 100.f);
-				const FVector Beyond = Road->PointAt(Road->GetLength() * 0.5f, -ATSSTownDistrict::HalfV - 600.f) + FVector(0.f, 0.f, 100.f);
+				// On the far pavement 3 m short of the wall at the end of the main street: always open ground, in either town
+				// (the art town's houses back right onto the side walls).
+				const float Walk = -(Road->RoadWidth * 0.5f + 150.f);
+				const float Mid = Road->GetLength() * 0.5f;
+				const FVector Edge = Road->PointAt(Mid + ATSSTownDistrict::HalfU - 300.f, Walk) + FVector(0.f, 0.f, 100.f);
+				const FVector Beyond = Road->PointAt(Mid + ATSSTownDistrict::HalfU + 600.f, Walk) + FVector(0.f, 0.f, 100.f);
 				Me->SetActorLocation(Edge);
 				FHitResult WallHit;
 				Me->SetActorLocation(Beyond, true, &WallHit);

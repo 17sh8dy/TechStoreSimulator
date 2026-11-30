@@ -41,6 +41,14 @@ public:
 
 	void Build(ATSSRoad* Road);
 
+	/**
+	 * False when the map already has the art town (actors tagged TSSArtTown, from Scripts/place_town_in_store.py): then
+	 * Build() makes only the gameplay parts (invisible floor and walls, parked cars) and none of the placeholder look.
+	 */
+	bool bVisuals = true;
+	/** Tag carried by every actor of the art town placed in the map. */
+	static const FName ArtTownTag;
+
 	int32 NumBuildings() const { return Buildings.Num(); }
 	int32 NumParkedCars() const { return ParkedCars.Num(); }
 	/** True if a world point is inside the walls (on the town side). */

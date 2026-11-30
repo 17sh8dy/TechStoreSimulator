@@ -34,6 +34,9 @@ void UTSSTownSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	{
 		if (ATSSTownDistrict* D = InWorld.SpawnActor<ATSSTownDistrict>(ATSSTownDistrict::StaticClass(), FTransform::Identity))
 		{
+			// With the art town in the map (Scripts/place_town_in_store.py) only the district's walls, floor and parked cars are wanted.
+			for (TActorIterator<AActor> It(&InWorld); It; ++It)
+				if (It->ActorHasTag(ATSSTownDistrict::ArtTownTag)) { D->bVisuals = false; break; }
 			D->Build(Road.Get());
 			District = D;
 		}
