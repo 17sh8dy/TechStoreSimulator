@@ -56,6 +56,13 @@ public:
 	void SetLean(float Degrees) { LeanTarget = Degrees; }
 	/** Curl the fingers except the index, which points, so the hand can press keys. */
 	void SetPointing(ETSSHand Hand, bool bOn) { PointTarget[static_cast<int32>(Hand)] = bOn ? 1.f : 0.f; }
+	/** Use this clip for standing / walking instead of the crowd's own (null puts the crowd's back). The clip must be on
+	 *  the crowd skeleton: see Scripts/retarget_npc_anims.py for bringing in Mannequin clips. Root travel is stripped. */
+	void SetIdleClip(UAnimSequence* Clip);
+	void SetWalkClip(UAnimSequence* Clip);
+	/** A clip from /Game/TSS/Anims (retargeted), e.g. TEXT("MH_AS_WalkingVideoCall"); null if it is not there. */
+	static UAnimSequence* LoadClip(const TCHAR* Name);
+
 	float GetReachAlpha(ETSSHand Hand) const { return Data.Reach[static_cast<int32>(Hand)].Alpha; }
 	bool IsReaching(ETSSHand Hand) const { return Data.Reach[static_cast<int32>(Hand)].bActive; }
 

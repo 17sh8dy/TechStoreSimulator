@@ -120,6 +120,9 @@ private:
 
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Parts;
 	TArray<FLinearColor> PartColors;
+	/** The art truck (Vehicle Variety Pack's box truck) when that pack is in the project; the box-built truck otherwise. */
+	UPROPERTY() TObjectPtr<UStaticMeshComponent> BodyMesh;
+	bool bArtBody = false;
 	UPROPERTY() TObjectPtr<USceneComponent> CourierRoot;
 	UPROPERTY() TObjectPtr<UTSSHumanComponent> Courier;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> CarriedBox;

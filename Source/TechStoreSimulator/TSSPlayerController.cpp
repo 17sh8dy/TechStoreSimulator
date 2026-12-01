@@ -33,6 +33,9 @@
 #include "TSSCheckoutTypes.h"
 #include "TSSProductItem.h"
 #include "TSSTownDistrict.h"
+#include "TSSAmbience.h"
+#include "TSSSitter.h"
+#include "TSSHumanAnimInstance.h"
 #include "Components/BoxComponent.h"
 
 void ATSSPlayerController::BeginPlay()
@@ -74,6 +77,20 @@ void ATSSPlayerController::BeginPlay()
 				}
 				At(T + 0.5f, TEXT("quit"));
 			}, 1.5f, false);
+		}
+
+		// `-TSSStockroomShots`: buys Back-Room Storage, fills it and photographs the stockroom at each shop size, then quits.
+		if (FParse::Param(FCommandLine::Get(), TEXT("TSSStockroomShots")))
+		{
+			FTimerHandle H;
+			GetWorldTimerManager().SetTimer(H, [this]() { ATSSPlayerController* Self = this; Self->TSSStockroomDemo(); }, 1.5f, false);
+		}
+
+		// `-TSSParkShots`: photographs the people sitting in the park and someone walking by on a video call, then quits.
+		if (FParse::Param(FCommandLine::Get(), TEXT("TSSParkShots")))
+		{
+			FTimerHandle H;
+			GetWorldTimerManager().SetTimer(H, [this]() { ATSSPlayerController* Self = this; Self->TSSParkDemo(); }, 1.5f, false);
 		}
 
 		// `-TSSDistrictShots`: walks round the town blocks, gets hit by a car (third then first person), shows Settings, then quits.
@@ -511,6 +528,107 @@ void ATSSPlayerController::TSSLook(float X, float Y, float Z, float Yaw, float P
 	SetControlRotation(FRotator(Pitch, Yaw, 0.f));
 }
 
+void ATSSPlayerController::TSSParkDemo()
+{
+	TSSStart();
+	TSSTime(12.f);
+	UTSSTownSubsystem* Town = GetWorld()->GetSubsystem<UTSSTownSubsystem>();
+	int32 Sitters = 0;
+	for (TActorIterator<ATSSSitter> It(GetWorld()); It; ++It) ++Sitters;
+	UE_LOG(LogTemp, Display, TEXT("TSS park demo: %d sitting"), Sitters);
+	auto At = [this](float Delay, TFunction<void()> Fn)
+	{
+		FTimerHandle H;
+		GetWorldTimerManager().SetTimer(H, MoveTemp(Fn), Delay, false);
+	};
+	// The park's middle (fountain) is at X -1985; benches either side of the cross path, 5.5 m out.
+	At(0.5f, [this]() { TSSLook(-1700.f, -40.f, 100.f, 120.f, -10.f); });
+	At(2.0f, [this]() { ConsoleCommand(TEXT("Shot ShowUI")); });
+	At(2.6f, [this]() { TSSLook(-1700.f, 40.f, 100.f, -120.f, -10.f); });
+	At(4.1f, [this]() { ConsoleCommand(TEXT("Shot ShowUI")); });
+	At(4.7f, [this]() { TSSLook(-1985.f, 280.f, 70.f, 90.f, -4.f); });
+	At(6.2f, [this]() { ConsoleCommand(TEXT("Shot ShowUI")); });
+	// The video-call clip on the spot, in full view, to check the pose itself.
+	At(6.3f, [this]()
+	{
+		FActorSpawnParameters SP;
+		SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		if (ATSSSitter* S = GetWorld()->SpawnActor<ATSSSitter>(ATSSSitter::StaticClass(), FTransform(FRotator(0.f, -60.f, 0.f), FVector(-1950.f, 400.f, 17.f)), SP))
+			S->Sit(UTSSHumanAnimInstance::LoadClip(TEXT("MH_AS_WalkingVideoCall")));
+	});
+	At(6.5f, [this]() { TSSLook(-1700.f, -40.f, 100.f, 120.f, -10.f); });
+	At(8.0f, [this]() { ConsoleCommand(TEXT("Shot ShowUI")); });
+	// Passers-by until one is on a call, then stand in their way and look at them.
+	At(8.4f, [this, Town]()
+	{
+		if (!Town) return;
+		for (int32 i = 0; i < 12; ++i) Town->SpawnPasserby(i % 2 == 0, true, false);
+	});
+	At(11.0f, [this]()
+	{
+		int32 OnCall = 0;
+		ATSSPasserby* Caller = nullptr;
+		for (TActorIterator<ATSSPasserby> It(GetWorld()); It; ++It) if (It->IsOnCall()) { ++OnCall; if (!Caller) Caller = *It; }
+		UE_LOG(LogTemp, Display, TEXT("TSS park demo: %d passers-by on a call"), OnCall);
+		if (Caller)
+		{
+			const FVector P = Caller->GetActorLocation() + Caller->GetActorForwardVector() * 320.f + FVector(0.f, 0.f, 100.f);
+			TSSLook(P.X, P.Y, P.Z, (Caller->GetActorLocation() - P).Rotation().Yaw, -4.f);
+		}
+	});
+	At(11.6f, [this]() { ConsoleCommand(TEXT("Shot ShowUI")); });
+	At(12.4f, [this]() { ConsoleCommand(TEXT("Shot ShowUI")); });
+	// The roadworks on the back street across the road: down the approach, then from the car park.
+	At(13.2f, [this]() { TSSLook(6380.f, -4200.f, 100.f, 90.f, -6.f); });
+	At(14.6f, [this]() { ConsoleCommand(TEXT("Shot ShowUI")); });
+	At(15.0f, [this]() { TSSLook(5400.f, -1000.f, 170.f, -43.f, -8.f); });
+	At(16.4f, [this]() { ConsoleCommand(TEXT("Shot ShowUI")); });
+	At(17.2f, [this]() { ConsoleCommand(TEXT("quit")); });
+}
+
+void ATSSPlayerController::TSSStockroomDemo()
+{
+	UTSSBusinessSubsystem* Biz = GetWorld()->GetSubsystem<UTSSBusinessSubsystem>();
+	UTSSStoreSubsystem* Store = GetWorld()->GetSubsystem<UTSSStoreSubsystem>();
+	if (!Biz || !Store) return;
+	TSSStart();
+	TSSTime(12.f);
+	Store->Earn(500000);
+	Biz->AddXP(FMath::Max(0, UTSSBusinessSubsystem::XPForLevel(8) - Biz->GetXP()));
+	FString Msg;
+	Biz->BuyUpgrade(TEXT("store_1"), Msg);   // Back-Room Storage needs the first expansion
+	Biz->BuyUpgrade(TEXT("storage"), Msg);
+	Biz->StoreInBackRoom(ETSSProduct::Phone, 60);
+	Biz->StoreInBackRoom(ETSSProduct::Laptop, 40);
+	Biz->StoreInBackRoom(ETSSProduct::Headphones, 30);
+	UE_LOG(LogTemp, Display, TEXT("TSS stockroom demo: storage=%d stored=%d"), Biz->HasUpgrade(TEXT("storage")) ? 1 : 0, Biz->GetStoredTotal());
+
+	// Per shop size: inside the room looking at the racks, then from the shop through the doorway.
+	float T = 0.5f;
+	auto At = [this](float Delay, TFunction<void()> Fn)
+	{
+		FTimerHandle H;
+		GetWorldTimerManager().SetTimer(H, MoveTemp(Fn), Delay, false);
+	};
+	for (int32 Stage = 1; Stage < TSSStoreLayout::NumStages; ++Stage)
+	{
+		const float Bx = TSSStoreLayout::BackX(Stage);
+		if (Stage == 2)
+		{
+			At(T, [this]() { FString M; if (UTSSBusinessSubsystem* B = GetWorld()->GetSubsystem<UTSSBusinessSubsystem>()) B->BuyUpgrade(TEXT("store_2"), M); });
+			T += 0.5f;
+		}
+		At(T, [this, Bx]() { TSSLook(Bx - 60.f, 170.f, 100.f, 205.f, -12.f); }); T += 1.2f;
+		At(T, [this]() { ConsoleCommand(TEXT("Shot ShowUI")); }); T += 0.6f;
+		At(T, [this, Bx]() { TSSLook(Bx + 260.f, 0.f, 100.f, 180.f, -6.f); }); T += 1.2f;
+		At(T, [this]() { ConsoleCommand(TEXT("Shot ShowUI")); }); T += 0.6f;
+	}
+	// Outside: the back of the full-size shop and its stockroom, from the park.
+	At(T, [this]() { TSSLook(-2050.f, 650.f, 170.f, -20.f, -8.f); }); T += 1.2f;
+	At(T, [this]() { ConsoleCommand(TEXT("Shot ShowUI")); }); T += 0.8f;
+	At(T, [this]() { ConsoleCommand(TEXT("quit")); });
+}
+
 void ATSSPlayerController::TSSTownDemo()
 {
 	UTSSTownSubsystem* Town = GetWorld()->GetSubsystem<UTSSTownSubsystem>();
@@ -660,6 +778,8 @@ void ATSSPlayerController::TSSSelfTest()
 			auto LitWindows = [this]() { int32 N = 0; for (TActorIterator<ATSSStreetBuilding> It(GetWorld()); It; ++It) N += It->GetLitWindowCount(); return N; };
 			ATSSStoreShell* ShellActor = nullptr;
 			for (TActorIterator<ATSSStoreShell> It(GetWorld()); It; ++It) { ShellActor = *It; break; }
+			if (const UTSSBusinessSubsystem* B = GetWorld()->GetSubsystem<UTSSBusinessSubsystem>())
+				Check(TEXT("without Back-Room Storage there is no stockroom (the back wall is whole)"), !ShellActor || B->HasUpgrade(TEXT("storage")) || !ShellActor->IsStockroomOpen());
 			Clock->SetHour(12.f); DN->ApplyNow();
 			Check(TEXT("noon: the sun is bright and the street lamps are off"), DN->GetLightLux() > 5.f && !DN->IsNight() && (!Rd || !Rd->AreLampsOn()));
 			Check(TEXT("noon: no windows are lit and the shop sign light is off"), LitWindows() == 0 && (!ShellActor || !ShellActor->IsSignLightOn()));
@@ -948,6 +1068,26 @@ Check(TEXT("sprinting is clearly faster than walking"), ATSSCharacter::SpeedFor(
 		Check(TEXT("sensitivity is clamped to 1-10"), Cfg->GetSensitivity(false) == TSSMaxSensitivity);
 		Cfg->SetSensitivity(false, X0, false);
 		Cfg->SetSensitivity(true, Y0, false);
+	}
+
+	// ---- people from the Fab animation packs (retargeted by Scripts/retarget_npc_anims.py) ----
+	{
+		bool bArtTown = false;
+		for (TActorIterator<AActor> It(GetWorld()); It && !bArtTown; ++It) bArtTown = It->ActorHasTag(ATSSTownDistrict::ArtTownTag);
+		int32 Sitters = 0;
+		for (TActorIterator<ATSSSitter> It(GetWorld()); It; ++It) ++Sitters;
+		Check(TEXT("people sit chatting on the park benches"), !bArtTown || Sitters >= 4);
+		Check(TEXT("the retargeted video-call walk and bench chat clips are in the project"),
+			UTSSHumanAnimInstance::LoadClip(TEXT("MH_AS_WalkingVideoCall")) && UTSSHumanAnimInstance::LoadClip(TEXT("MH_AS_AS_BenchConversation3")));
+	}
+
+	// ---- background sound ----
+	{
+		ATSSAmbience* Amb = nullptr;
+		for (TActorIterator<ATSSAmbience> It(GetWorld()); It; ++It) { Amb = *It; break; }
+		Check(TEXT("the town has background sound (street by day, crickets at night, room tone indoors)"), Amb && Amb->HasSounds());
+		Check(TEXT("the ambience knows inside the shop from out on the street"),
+			ATSSAmbience::IsInsideShop(GetWorld(), FVector(300.f, 0.f, 100.f)) && !ATSSAmbience::IsInsideShop(GetWorld(), FVector(1500.f, 0.f, 100.f)));
 	}
 
 	// ---- the town: walls round it, and cars knock you over ----
@@ -1746,6 +1886,24 @@ Check(TEXT("Employees and Contracts are real sections once their level is reache
 					const int32 Moved = Biz->RestockShelvesFromStorage(1);
 					Check(TEXT("the back room refills a sold-out slot with its product"), Moved == 1 && StockShelf->GetSlotQty(StockSlot) == 1 && StockShelf->GetSlotProduct(StockSlot) == P && Biz->GetStored(P) == Before + 5);
 					Check(TEXT("the back room refuses more than it can hold"), !Biz->StoreInBackRoom(P, UTSSBusinessSubsystem::StorageCapacity));
+				}
+
+				// The stockroom: open behind the shop with the storage upgrade, its racks showing what is stored.
+				{
+					ATSSStoreShell* Shell = nullptr;
+					for (TActorIterator<ATSSStoreShell> ShIt(GetWorld()); ShIt; ++ShIt) { Shell = *ShIt; break; }
+					Check(TEXT("with Back-Room Storage the stockroom behind the shop is open"), Shell && Shell->IsStockroomOpen());
+					if (Shell)
+					{
+						Check(TEXT("the stockroom racks show the stored stock as boxes (one per 5 units)"),
+							Biz->GetStoredTotal() > 0 && Shell->GetStockBoxCount() == FMath::DivideAndRoundUp(Biz->GetStoredTotal(), ATSSStoreShell::StockUnitsPerBox));
+						const float Bx = TSSStoreLayout::BackX(Shell->GetStage());
+						FCollisionQueryParams Q(SCENE_QUERY_STAT(TSSStockroomTest), false, Me);
+						FHitResult Hit;
+						const bool bDoorBlocked = GetWorld()->LineTraceSingleByChannel(Hit, FVector(Bx + 80.f, 0.f, 100.f), FVector(Bx - 250.f, 0.f, 100.f), ECC_Pawn, Q);
+						const bool bWallBlocked = GetWorld()->LineTraceSingleByChannel(Hit, FVector(Bx + 80.f, 200.f, 100.f), FVector(Bx - 250.f, 200.f, 100.f), ECC_Pawn, Q);
+						Check(TEXT("you can walk through the doorway in the back wall, but not through the wall beside it"), !bDoorBlocked && bWallBlocked);
+					}
 				}
 
 				// Staff: hiring costs the fee and puts a person in the shop; dismissing takes them out.

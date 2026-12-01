@@ -21,9 +21,12 @@ public:
 
 	bool IsPaused() const { return PauseLeft > 0.f; }
 	FVector GetGoal() const { return Path.IsValidIndex(Index) ? Path[Index] : GetActorLocation(); }
+	/** Walking along on a video call (a retargeted clip from the Fab animation packs). */
+	bool IsOnCall() const { return bOnCall; }
 
 private:
 	UPROPERTY() TObjectPtr<UTSSHumanComponent> Human;
+	bool bOnCall = false;
 	TArray<FVector> Path;
 	int32 Index = 0;
 	float Speed = 140.f;

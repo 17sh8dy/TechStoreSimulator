@@ -45,6 +45,9 @@ BV, BW2, BS = 47.0, 3.5, 3.0    # back streets: centre V, half width, pavement
 HALF_U, HALF_V = 76.0, 64.0     # the game's invisible walls
 EDGE_U, EDGE_V = 80.0, 68.0     # ground extent
 PAVE_TOP, ROAD_TOP = 0.14, 0.02
+# The store lot runs back past the stockroom behind the full-size shop (ATSSStoreShell: back wall at Unreal X -7 m,
+# then a 6 m room and its walls, ending at X -13.4 m, i.e. V = 28.4).
+LOT_BACK = 28.6
 
 
 def G(u, v, z=0.0):
@@ -746,7 +749,7 @@ def build():
         if sv > 0:                                                               # the block round the store lot
             S(-inner_u, -7.5, KERB, back_in - BS, "Yard", 0.13)
             S(7.5, inner_u, KERB, back_in - BS, "Yard", 0.13)
-            S(-7.5, 7.5, 22.5, back_in - BS, "Yard", 0.13)
+            S(-7.5, 7.5, LOT_BACK, back_in - BS, "Yard", 0.13)
         else:
             S(-inner_u, inner_u, sv * KERB, sv * (back_in - BS), "Yard", 0.13)
         S(-EDGE_U, EDGE_U, sv * (back_out + BS), sv * EDGE_V, "Grass", 0.13)
@@ -754,11 +757,11 @@ def build():
             S(su * outer_u, su * EDGE_U, sv * KERB, sv * (back_out + BS), "Grass", 0.13)
 
     # store lot: a plain slab, nothing on it
-    pave.rect(-7.5, 7.5, KERB, 22.5, -0.1, -0.015, "Concrete")                # just under the shop floor (z 0)
+    pave.rect(-7.5, 7.5, KERB, LOT_BACK, -0.1, -0.015, "Concrete")            # just under the shop floor (z 0)
     m = bpy.data.objects.new("STORE_LOT", None)
     m.empty_display_type = "CUBE"
-    m.location = G(0, 15.15, 2.0)
-    m.scale = (7.35, 7.5, 2.0)
+    m.location = G(0, (KERB + LOT_BACK) / 2, 2.0)
+    m.scale = ((LOT_BACK - KERB) / 2, 7.5, 2.0)
     coll("Markers").objects.link(m)
 
     # markings
@@ -802,10 +805,11 @@ def build():
     marks.rect(-12.0 + 0.3, 13.0 - 0.3, pv1 - 5.2, pv1 - 5.32, 0.15, 0.156, "Paint_White")
 
     # park behind the store
-    p0, p1, q0, q1 = -13.0, 13.0, 25.0, back_in - BS
+    p0, p1, q0, q1 = -13.0, 13.0, LOT_BACK + 0.6, back_in - BS
+    PV = (q0 + q1) / 2                 # the park's middle: fountain and cross path
     pave.rect(p0, p1, q0, q1, 0.0, 0.16, "Grass")
     pave.rect(-1.1, 1.1, q0, q1, 0.0, 0.17, "Concrete")
-    pave.rect(p0, p1, 31.7, 33.5, 0.0, 0.17, "Concrete")
+    pave.rect(p0, p1, PV - 0.9, PV + 0.9, 0.0, 0.17, "Concrete")
 
     place(ground.mb.mesh("SM_Ground"), "SM_Ground", "Ground", (0, 0, 0))
     place(roads.mb.mesh("SM_Roads"), "SM_Roads", "Roads", (0, 0, 0))
@@ -819,9 +823,9 @@ def build():
     mb.cyl(0, 0, 0.55, 1.4, 0.25, 0.2, "Stone", 12)
     mb.cyl(0, 0, 1.4, 1.6, 0.9, 1.0, "Stone", 16)
     mb.cyl(0, 0, 1.6, 2.1, 0.12, 0.08, "Stone", 10)
-    place(mb.mesh("SM_Fountain"), "SM_Fountain", "Props", G(0, 32.6, 0.17))
-    reserve_rect(-2.45, 2.45, 30.15, 35.05, 0.0, 2.3, "SM_Fountain")
-    reserve_rect(-7.5, 7.5, KERB, 22.5, 0.0, 15.0, "STORE_LOT")                 # the store goes here
+    place(mb.mesh("SM_Fountain"), "SM_Fountain", "Props", G(0, PV, 0.17))
+    reserve_rect(-2.45, 2.45, PV - 2.45, PV + 2.45, 0.0, 2.3, "SM_Fountain")
+    reserve_rect(-7.5, 7.5, KERB, LOT_BACK, 0.0, 15.0, "STORE_LOT")             # the store and its stockroom go here
     reserve_rect(-2.0, 2.0, RW2 + 0.3, KERB, 0.0, 4.0, "store door")           # keep the entrance clear
     for sv in (-1, 1):
         reserve_rect(-6.8, -3.2, sv * RW2, sv * (KERB - 0.3), 0.0, 2.2, "crosswalk")     # where people step on and off it
@@ -960,18 +964,16 @@ def build():
             prop("lamp", u, sv * (back_in - 0.45), (0, sv))
     # park
     for su in (-1, 1):
-        for v in (28.0, 37.5):
+        for v in (q0 + 2.3, q1 - 2.5):
             prop("tree%d" % (int(v) % 3), su * 7.0, v, (0, 1), 0.16, "Vegetation")
-        for v in (31.0, 34.2):
-            prop("bench", su * 5.5, v, (0, -1 if v > 32 else 1), 0.17)
-        prop("lamp", su * 1.6, 29.3, (-su, 0), 0.17, nudge=0.0)                 # at the path crossing, clear of the fountain
-        prop("bin", su * 4.0, 34.3, (0, -1), 0.17, nudge=0.0)                   # beside the benches
-        for v in (26.6, 29.6, 35.6, 38.6):                                       # side hedges
+        for v in (PV - 1.6, PV + 1.6):
+            prop("bench", su * 5.5, v, (0, -1 if v > PV else 1), 0.17)
+        prop("lamp", su * 1.6, PV - 2.9, (-su, 0), 0.17, nudge=0.0)             # beside the path, clear of the fountain
+        prop("bin", su * 4.0, PV + 1.75, (0, -1), 0.17, nudge=0.0)              # beside the benches
+        for v in (q0 + 1.8, PV, q1 - 1.8):                                       # side hedges
             prop("hedge", su * 12.6, v, (1, 0), 0.16)
     for u in (-10.5, -7.5, -4.5, 4.5, 7.5, 10.5):                                # back hedge, gap for the path
         prop("hedge", u, q1 - 0.5, (0, 1), 0.16)
-    prop("pine", -10.5, 27.0, (0, 1), 0.16, "Vegetation")
-    prop("pine", 10.5, 38.5, (0, 1), 0.16, "Vegetation")
     # yards: dumpsters behind the rows
     for sv in (-1, 1):
         for u in (-23.0, -16.0, 16.0, 23.0):                                     # yard between the rows

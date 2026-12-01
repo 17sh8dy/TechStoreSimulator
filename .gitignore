@@ -15,3 +15,13 @@ Content/Textures/
 # Blender town outputs (textures, .blend, FBX/GLB, previews): regenerate with Scripts/blender/make_tss_town.py
 Art/Town/
 __pycache__/
+
+# Fab packs (free assets from the Fab library; large, several files over GitHub's 100 MB limit, not redistributed here).
+# Add them to the project from the Epic Games Launcher / Window > Fab; see README.
+Content/VehicleVarietyPack/
+Content/Essential_Ambience_SK/
+Content/FreeAnimationLibrary/
+Content/FreeAnimationsPack2/
+Content/Scene_RoadsideConstruction/
+Content/__ExternalActors__/
+Content/__ExternalObjects__/

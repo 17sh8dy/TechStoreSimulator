@@ -23,6 +23,9 @@ public:
 	void Build(int32 Identity, const FString& Top, const FString& Bottom, const FString& Shoes);
 	/** Ground speed in cm/s: 0 stands, ~140 walks, ~240+ moves with the quick-walk clip. Cheap to call every frame. */
 	void SetSpeed(float CmPerSecond);
+	/** Stand / walk with this clip instead of the crowd's own (null = back to the crowd's). See UTSSHumanAnimInstance::LoadClip. */
+	void SetIdleClip(class UAnimSequence* Clip);
+	void SetWalkClip(class UAnimSequence* Clip);
 	void SetWalking(bool bWalking) { SetSpeed(bWalking ? 140.f : 0.f); }
 
 	// ---- hands and head ---------------------------------------------------------------------------------------------------

@@ -193,7 +193,7 @@ log("%d meshes (unmatched material slots: %s)" % (len(meshes), sorted(missing) o
 # ---- the level ---------------------------------------------------------------------------------------------------------
 les = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-les.new_level("/Game/Maps/_Town_Tmp")          # step off the old map so it can be replaced
+les.load_level("/Game/Maps/Store_Main")      # step off the old map so it can be replaced (Store_Main is not changed)
 if eal.does_asset_exist(LEVEL):
     eal.delete_asset(LEVEL)
 les.new_level(LEVEL)
@@ -233,6 +233,4 @@ for a in man["actors"]:
         actor.static_mesh_component.set_collision_profile_name("NoCollision")
     placed += 1
 les.save_current_level()
-if eal.does_asset_exist("/Game/Maps/_Town_Tmp"):
-    eal.delete_asset("/Game/Maps/_Town_Tmp")
 log("level %s: %d actors placed" % (LEVEL, placed))

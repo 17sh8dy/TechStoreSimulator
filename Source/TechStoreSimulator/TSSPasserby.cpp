@@ -1,5 +1,7 @@
 #include "TSSPasserby.h"
 #include "TSSHumanComponent.h"
+#include "TSSHumanAnimInstance.h"
+#include "Animation/AnimSequence.h"
 
 ATSSPasserby::ATSSPasserby()
 {
@@ -26,6 +28,15 @@ void ATSSPasserby::Begin(const TArray<FVector>& InPath, float InSpeed, int32 Pau
 	}
 	auto Pick = [](const TArray<FString>& V) { return V[FMath::RandRange(0, V.Num() - 1)]; };
 	Human->Build(FMath::RandRange(1, UTSSHumanComponent::NumIdentities()), Pick(UTSSHumanComponent::Tops()), Pick(UTSSHumanComponent::Bottoms()), Pick(UTSSHumanComponent::Shoes()));
+	// About a quarter of the people who walk straight past are on a video call (they would not stop to window-shop anyway).
+	if (PauseAt < 0 && FMath::FRand() < 0.28f)
+	{
+		if (UAnimSequence* Call = UTSSHumanAnimInstance::LoadClip(TEXT("MH_AS_WalkingVideoCall")))
+		{
+			Human->SetWalkClip(Call);
+			bOnCall = true;
+		}
+	}
 }
 
 void ATSSPasserby::Tick(float Dt)

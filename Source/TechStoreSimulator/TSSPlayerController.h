@@ -49,6 +49,10 @@ public:
 	UFUNCTION(Exec) void TSSCustomerTest();
 	/** Debug: put the player at X Y Z facing Yaw/Pitch (for screenshots). */
 	UFUNCTION(Exec) void TSSLook(float X, float Y, float Z, float Yaw, float Pitch);
+	/** Debug (`-TSSStockroomShots`): buys Back-Room Storage, fills it, and photographs the stockroom at each shop size. */
+	void TSSStockroomDemo();
+	/** Debug (`-TSSParkShots`): photographs the people sitting in the park and a passer-by on a video call. */
+	void TSSParkDemo();
 	/** Developer: puts an empty delivery box in the hands (`TSSBox 1`) or takes it away (`TSSBox 0`). */
 	UFUNCTION(Exec) void TSSBox(int32 On);
 	/** Developer: looks at the customer PIN pad from the customer side, this far away (cm). */

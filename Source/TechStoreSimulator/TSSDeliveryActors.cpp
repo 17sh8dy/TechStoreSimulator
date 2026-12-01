@@ -289,6 +289,20 @@ ATSSDeliveryTruck::ATSSDeliveryTruck()
 		}
 	}
 
+	// The Vehicle Variety Pack's box truck (7.3 m, front at +X) replaces the box-built one when the pack is present.
+	// Shifted 2.4 m forward of the truck's own position: it parks 1.9 m short of the door (the delivery dock's stop), and the
+	// crosswalk ends 3.4 m short of it, so the body must not reach back more than 1.5 m. The cab goes out in front instead.
+	BodyMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("BodyMesh"));
+	BodyMesh->SetupAttachment(Root);
+	BodyMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	if (UStaticMesh* Art = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/VehicleVarietyPack/Meshes/SM_Truck_Box.SM_Truck_Box"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+	{
+		BodyMesh->SetStaticMesh(Art);
+		BodyMesh->SetRelativeLocation(FVector(240.f, 0.f, 0.f));
+		bArtBody = true;
+		for (UStaticMeshComponent* P : Parts) if (P) P->SetVisibility(false);
+	}
+
 	CourierRoot = CreateDefaultSubobject<USceneComponent>(TEXT("CourierRoot"));
 	CourierRoot->SetupAttachment(Root);
 	CourierRoot->SetUsingAbsoluteLocation(true);
@@ -372,7 +386,7 @@ void ATSSDeliveryTruck::BuildRoute()
 	const FVector Here = GetActorLocation();
 	const FVector Right = FVector::CrossProduct(FVector::UpVector, GetActorForwardVector().GetSafeNormal2D());
 	const float Sign = FVector::DotProduct(Dock.Door - Here, Right) >= 0.f ? 1.f : -1.f;
-	const FVector Side = FVector(Here.X, Here.Y, 0.f) + Right * Sign * 150.f;
+	const FVector Side = FVector(Here.X, Here.Y, 0.f) + Right * Sign * (bArtBody ? 210.f : 150.f);   // just clear of the body
 	Route = { Side, FVector(Dock.Door.X + 180.f, Dock.Door.Y, 0.f), Dock.Door, FVector(Dock.Door.X - 120.f, Dock.Door.Y, 0.f), Dock.Drop + FVector(70.f, 0.f, 0.f) };
 }
 

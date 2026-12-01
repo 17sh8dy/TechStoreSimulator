@@ -100,6 +100,16 @@ void UTSSHumanComponent::Build(int32 Identity, const FString& Top, const FString
 	}
 }
 
+void UTSSHumanComponent::SetIdleClip(UAnimSequence* Clip)
+{
+	if (UTSSHumanAnimInstance* A = AnimInst()) A->SetIdleClip(Clip);
+}
+
+void UTSSHumanComponent::SetWalkClip(UAnimSequence* Clip)
+{
+	if (UTSSHumanAnimInstance* A = AnimInst()) A->SetWalkClip(Clip);
+}
+
 UTSSHumanAnimInstance* UTSSHumanComponent::AnimInst() const
 {
 	return Leader ? Cast<UTSSHumanAnimInstance>(Leader->GetAnimInstance()) : nullptr;

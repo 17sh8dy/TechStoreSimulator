@@ -206,6 +206,23 @@ void UTSSHumanAnimInstance::NativeInitializeAnimation()
 	Data.IdleTime = FMath::FRandRange(0.f, 5.f); // so a crowd does not breathe in step
 }
 
+UAnimSequence* UTSSHumanAnimInstance::LoadClip(const TCHAR* Name)
+{
+	return LoadObject<UAnimSequence>(nullptr, *FString::Printf(TEXT("/Game/TSS/Anims/%s.%s"), Name, Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
+}
+
+void UTSSHumanAnimInstance::SetIdleClip(UAnimSequence* Clip)
+{
+	IdleAnim = Clip ? Clip : LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Crowd/Character/Anims/Loco/MTN_N_Idle.MTN_N_Idle"));
+	if (IdleAnim) Data.IdleTime = FMath::FRandRange(0.f, IdleAnim->GetPlayLength());   // not all in step
+}
+
+void UTSSHumanAnimInstance::SetWalkClip(UAnimSequence* Clip)
+{
+	WalkAnim = Clip ? Clip : LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Crowd/Character/Anims/Loco/MTN_N_Walk_InPlace.MTN_N_Walk_InPlace"));
+	Data.WalkTime = 0.f;
+}
+
 void UTSSHumanAnimInstance::SetReach(ETSSHand Hand, bool bActive, const FVector& WorldTarget, float BlendSeconds)
 {
 	FTSSReachChannel& R = Data.Reach[static_cast<int32>(Hand)];

@@ -1,4 +1,6 @@
 #include "TSSTown.h"
+#include "TSSAmbience.h"
+#include "TSSSitter.h"
 #include "TSSRoad.h"
 #include "TSSDayNight.h"
 #include "TSSDeliveryActors.h"
@@ -54,7 +56,16 @@ void UTSSTownSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 		for (const FTransform& S : Spots) InWorld.SpawnActor<ATSSBin>(ATSSBin::StaticClass(), S, P);
 	}
+	if (!FParse::Param(FCommandLine::Get(), TEXT("TSSNoAmbience")))
+	{
+		InWorld.SpawnActor<ATSSAmbience>(ATSSAmbience::StaticClass(), FTransform::Identity);   // street and shop background sound
+	}
 	if (FParse::Param(FCommandLine::Get(), TEXT("TSSNoPeople"))) bPeople = false;
+	if (bPeople)
+	{
+		const int32 Seated = ATSSSitter::SeatPark(&InWorld);   // people chatting on the park benches
+		UE_LOG(LogTemp, Display, TEXT("TSS town: %d people sitting in the park"), Seated);
+	}
 	RefreshNight();
 }
 
