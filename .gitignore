@@ -25,3 +25,6 @@ Content/FreeAnimationsPack2/
 Content/Scene_RoadsideConstruction/
 Content/__ExternalActors__/
 Content/__ExternalObjects__/
+
+# Third-party editor plugin, installed locally (prebuilt binaries): https://github.com/Natfii/UnrealClaude/releases
+Plugins/UnrealClaude/
